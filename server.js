@@ -14,6 +14,14 @@ const {
   moveTeamToSeed,
   performRandomRespin
 } = require('./lib/tournament');
+const {
+  verifySitePassword,
+  createAuthToken,
+  isValidSiteAuthRequest,
+  setAuthCookie,
+  clearAuthCookie,
+  sanitizeNextPath
+} = require('./lib/auth');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -68,7 +76,88 @@ function saveState(state) {
 let state = loadState();
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
+
+const LOGIN_ASSET_PATHS = new Set([
+  '/css/winter.css',
+  '/js/snow.js',
+  '/assets/usi-esports-logo.jpg'
+]);
+
+app.get(['/login', '/login.html'], (req, res) => {
+  if (isValidSiteAuthRequest(req)) {
+    return res.redirect(sanitizeNextPath(req.query.next));
+  }
+  res.set('Cache-Control', 'no-store');
+  return res.sendFile(path.join(__dirname, 'public', 'login.html'));
+});
+
+app.get('/api/site-auth/status', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ authenticated: isValidSiteAuthRequest(req) });
+});
+
+app.post('/api/site-login', (req, res) => {
+  const provided = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (!verifySitePassword(provided)) {
+    return res.status(401).json({
+      authenticated: false,
+      error: 'Incorrect password.'
+    });
+  }
+  const token = createAuthToken();
+  setAuthCookie(req, res, token);
+  return res.json({ authenticated: true });
+});
+
+app.post('/api/site-logout', (req, res) => {
+  clearAuthCookie(req, res);
+  return res.json({ authenticated: false });
+});
+
+app.get('/health', (_req, res) => {
+  res.json({ ok: true });
+});
+
+function requireSiteAuth(req, res, next) {
+  if (
+    req.method === 'GET' &&
+    !req.path.includes('..') &&
+    LOGIN_ASSET_PATHS.has(req.path)
+  ) {
+    return next();
+  }
+
+  if (isValidSiteAuthRequest(req)) {
+    return next();
+  }
+
+  res.set('Cache-Control', 'no-store');
+
+  if (req.path.startsWith('/api/')) {
+    return res.status(401).json({
+      error: 'Site password required.',
+      code: 'SITE_AUTH_REQUIRED'
+    });
+  }
+
+  if (
+    req.method !== 'GET' ||
+    /\.(js|mjs|cjs|css|json|map|svg|png|jpg|jpeg|webp|ico|b64|woff2?|ttf)$/i.test(req.path)
+  ) {
+    return res.status(401).json({
+      error: 'Site password required.',
+      code: 'SITE_AUTH_REQUIRED'
+    });
+  }
+
+  const nextTarget = sanitizeNextPath(req.originalUrl || req.url || '/');
+  const redirectUrl = nextTarget === '/' ? '/login' : `/login?next=${encodeURIComponent(nextTarget)}`;
+  return res.redirect(302, redirectUrl);
+}
+
+app.use(requireSiteAuth);
 
 app.get('/assets/usi-esports-logo.jpg', (_req, res, next) => {
   const jpgPath = path.join(__dirname, 'public', 'assets', 'usi-esports-logo.jpg');
@@ -92,12 +181,16 @@ app.get('/view', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'view.html'));
 });
 
-app.get('/health', (_req, res) => {
-  res.json({ ok: true, updatedAt: state.updatedAt });
-});
-
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({
+  server,
+  verifyClient: (info, done) => {
+    if (isValidSiteAuthRequest(info.req)) {
+      return done(true);
+    }
+    return done(false, 401, 'Unauthorized');
+  }
+});
 
 function broadcast(payload) {
   const message = JSON.stringify(payload);
@@ -138,7 +231,10 @@ function requirePin(req, res, next) {
   if (!configuredPin) return next();
   const provided = String(req.headers['x-admin-pin'] || '').trim();
   if (provided !== configuredPin) {
-    return res.status(401).json({ error: 'Invalid or missing co-host PIN.' });
+    return res.status(401).json({
+      error: 'Invalid or missing co-host PIN.',
+      code: 'PIN_REQUIRED'
+    });
   }
   return next();
 }
