@@ -89,16 +89,8 @@
           <div class="lbl" id="v-timer-label">Re-Spin Window</div>
           <div class="val" id="v-timer-val" style="color:#f8fafc;">10:00</div>
         </div>
-        <div class="stat-pill" style="border-top-color:#4ade80;">
-          <div class="lbl">Chipped In</div>
-          <div class="val" id="v-chipped" style="color:#4ade80;">$0</div>
-        </div>
-        <div class="stat-pill" style="border-top-color:var(--crimson-bright);">
-          <div class="lbl">Respinned</div>
-          <div class="val" id="v-respinned" style="color:#fb7185;">$0</div>
-        </div>
         <div class="stat-pill" id="v-pot-pill">
-          <div class="lbl">Total Pot</div>
+          <div class="lbl">Added to Pot</div>
           <div class="val" id="v-total-pot" style="color:var(--gold-bright);">$0</div>
         </div>
       </div>
@@ -180,10 +172,8 @@
         renderTimer(state.timer);
         document.getElementById('v-title').textContent = state.settings.tournamentName;
         document.getElementById('v-subtitle').textContent = state.settings.subtitle || '';
-        document.getElementById('v-chipped').textContent = fmt(state.totals.totalChippedIn);
-        document.getElementById('v-respinned').textContent = fmt(state.totals.totalRespinned);
         document.getElementById('v-total-pot').textContent = fmt(state.totals.totalPot);
-        document.getElementById('v-pot-pill').style.display = state.settings.includeRespinsInTotalPot ? 'block' : 'none';
+        document.getElementById('v-pot-pill').style.display = 'block';
 
         const payBanner = document.getElementById('v-payment-banner');
         const pm = state.settings.paymentMethods || {};
@@ -196,7 +186,7 @@
         ].filter(Boolean);
         if (pmParts.length) {
           payBanner.style.display = 'block';
-          payBanner.textContent = `${state.settings.paymentLabel || 'Chip In / Re-Spin'}: ${pmParts.join('  |  ')}`;
+          payBanner.textContent = pmParts.join('  |  ');
         } else {
           payBanner.style.display = 'none';
         }

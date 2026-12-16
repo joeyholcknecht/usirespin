@@ -152,26 +152,12 @@
 
     document.getElementById('ov-title').textContent = s.tournamentName;
     document.getElementById('ov-subtitle').textContent = s.subtitle || '';
-    document.getElementById('ov-chip-label').textContent = s.paymentLabel || 'Chipped In';
-    document.getElementById('ov-chipped-val').textContent = formatMoney(totals.totalChippedIn);
-    const pm = s.paymentMethods || {};
-    const pmFirst = [
-      pm.venmo ? `Venmo: ${pm.venmo}` : '',
-      pm.cashapp ? `Cash App: ${pm.cashapp}` : '',
-      pm.paypal ? `PayPal: ${pm.paypal}` : '',
-      pm.otherValue ? `${pm.otherLabel || 'Pay'}: ${pm.otherValue}` : ''
-    ].filter(Boolean)[0];
-    document.getElementById('ov-payment-info').textContent = pmFirst || s.paymentInfo || `${state.chipIns.length} chip-in(s)`;
-    document.getElementById('ov-respinned-val').textContent = formatMoney(totals.totalRespinned);
-    document.getElementById('ov-respins-sub').textContent = `${totals.totalRespinCount} spin(s) @ $${s.respinPrice}`;
 
     const totalBox = document.getElementById('ov-total-box');
-    if (s.includeRespinsInTotalPot) {
+    if (totalBox) {
       totalBox.style.display = 'flex';
       document.getElementById('ov-total-val').textContent = formatMoney(totals.totalPot);
       document.getElementById('ov-bracket-sub').textContent = `${s.bracketSize}-Team Bracket`;
-    } else {
-      totalBox.style.display = 'none';
     }
 
     renderRankings(state);
@@ -358,7 +344,7 @@
           }
           resultSub.textContent =
             event.amount > 0
-              ? `+${formatMoney(event.amount)} ADDED TO RESPINNED POT`
+              ? 'RE-SPIN COMPLETE — BRACKET UPDATED LIVE'
               : 'BRACKET UPDATED LIVE';
           resultBanner.classList.add('revealed');
 
