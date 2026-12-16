@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USI Memorial Madness Bracket — Winter Host Control</title>
+  <link rel="stylesheet" href="/css/winter.css" />
+  <style>
+    .lights-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(95deg, rgba(4, 11, 24, 0.96) 0%, rgba(10, 24, 48, 0.94) 65%, rgba(58, 10, 22, 0.92) 100%);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(125, 211, 252, 0.22);
+    }
+
+    .topbar {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 10px 22px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-kicker {
+      display: inline-block;
+      padding: 2px 9px;
+      background: var(--crimson);
+      color: #ffffff;
+      clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: 'Big Shoulders Display', sans-serif;
+      font-size: 2.35rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 0.88;
+      color: #ffffff;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: #93c5fd;
+      margin-top: 3px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .main-wrap {
+      position: relative;
+      z-index: 10;
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 18px 22px 54px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Open Scoreboard Strip (no heavy outer box clutter) */
+    .scoreboard-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: linear-gradient(90deg, rgba(10, 24, 48, 0.78), rgba(6, 15, 31, 0.88));
+      border-top: 2px solid var(--crimson-bright);
+      border-bottom: 1px solid rgba(125, 211, 252, 0.2);
+      clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+    }
+
+    .score-cell {
+      padding: 13px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      position: relative;
+    }
+
+    .score-cell + .score-cell::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 18%;
+      bottom: 18%;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .score-label {
+      font-family: 'Big Shoulders Display', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #93c5fd;
+    }
+
+    .score-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .score-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.06fr 1.18fr 0.94fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel-body {
+      padding: 15px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .respin-desk-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 0 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mini-wheel-wrap {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      flex-shrink: 0;
+    }
+
+    .mini-wheel-pointer {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 10px solid var(--gold-bright);
+      z-index: 3;
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .team-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .team-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: rgba(4, 11, 24, 0.62);
+      border-left: 4px solid transparent;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      transition: background 0.14s ease;
+    }
+
+    .team-row:hover {
+      background: rgba(15, 36, 71, 0.72);
+    }
+
+    .team-row.dragging {
+      opacity: 0.45;
+      background: rgba(252, 211, 77, 0.15);
+    }
+
+    .team-row-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: #64748b;
+      font-size: 0.9rem;
+      user-select: none;
+    }
+
+    .team-meta { min-width: 0; flex: 1; }
+
+    .team-title-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.89rem;
+      color: var(--ice-white);
+    }
+
+    .team-sub-line {
+      font-size: 0.73rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .team-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .feed-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      background: rgba(4, 11, 24, 0.56);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.8rem;
+    }
+
+    .bracket-panel { padding: 16px 18px 20px; }
+    .bracket-stage { min-height: 360px; overflow-x: auto; padding: 8px 4px; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.83rem;
+      color: var(--ice-white);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--gold-bright);
+    }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 99;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+
+    .toast {
+      padding: 11px 15px;
+      background: rgba(7, 19, 40, 0.96);
+      border-left: 4px solid var(--gold-bright);
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      font-size: 0.84rem;
+      font-weight: 600;
+      animation: slideUp 0.16s ease-out;
+    }
+
+    .toast.error {
+      border-left-color: var(--crimson-bright);
+      color: #fecaca;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 9, 20, 0.82);
+      backdrop-filter: blur(6px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (max-width: 1200px) {
+      .dashboard-grid { grid-template-columns: 1fr 1fr; }
+      .scoreboard-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 820px) {
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="winter-site">
+  <canvas id="snow-canvas"></canvas>
+
+  <div class="lights-wrap">
+    <div class="holiday-lights" id="holiday-lights"></div>
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="usi-crest">
+          <img src="/assets/usi-esports-logo.jpg" alt="USI Esports Logo" />
+        </div>
+        <div>
+          <span class="brand-kicker">Winter Selection Show</span>
+          <h1 class="brand-title" id="header-title">USI Memorial Madness Bracket</h1>
+          <div class="brand-sub" id="header-subtitle">Winter Ranking & Live $5 Re-Spin Preshow</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="live-status-pill" class="pill pill-offline">
+          <span class="dot-pulse"></span> Connecting...
+        </span>
+        <button class="btn btn-crimson btn-sm" id="btn-copy-overlay">Copy OBS Overlay URL</button>
+        <a class="btn btn-ghost btn-sm" href="/overlay?bg=winter" target="_blank">Preview Overlay</a>
+        <a class="btn btn-ghost btn-sm" href="/view" target="_blank">Public View</a>
+        <button class="btn btn-ghost btn-sm" id="btn-open-settings">Settings</button>
+        <button class="btn btn-brass btn-sm" id="btn-pin-modal" style="display:none;">Co-Host PIN</button>
+      </div>
+    </header>
+  </div>
+
+  <main class="main-wrap">
+    <!-- Scoreboard Strip -->
+    <section class="scoreboard-strip">
+      <div class="score-cell">
+        <span class="score-label">Chipped In / Prize Pool</span>
+        <span class="score-value" id="kpi-chipped" style="color:#4ade80;">$0</span>
+        <span class="score-sub" id="kpi-chipped-sub">0 chip-ins recorded</span>
+      </div>
+      <div class="score-cell">
+        <span class="score-label">Respinned Money</span>
+        <span class="score-value" id="kpi-respinned" style="color:#fb7185;">$0</span>
+        <span class="score-sub" id="kpi-respinned-sub">0 spins @ $5</span>
+      </div>
+      <div class="score-cell">
+        <span class="score-label">Combined Tournament Pot</span>
+        <span class="score-value" id="kpi-total-pot" style="color:var(--gold-bright);">$0</span>
+        <span class="score-sub" id="kpi-payment-sub">Add Payment Methods below</span>
+      </div>
+      <div class="score-cell">
+        <span class="score-label">Active Bracket</span>
+        <span class="score-value" id="kpi-bracket" style="color:var(--frost);">8 Teams</span>
+        <span class="score-sub" id="kpi-teams-sub">8 / 8 slots filled</span>
+      </div>
+    </section>
+
+    <!-- Main 3-Column Selection Desk -->
+    <section class="dashboard-grid">
+      <!-- Column 1: Live Re-Spin Wheel + Customize Seed -->
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="surface-panel crimson-top">
+          <div class="surface-head">
+            <h2 class="surface-title">Live $5 Seed Re-Spin</h2>
+            <span class="pill" style="background:rgba(200,16,46,0.3);color:#fde68a;">1-for-1 Swap</span>
+          </div>
+          <div class="panel-body">
+            <div class="respin-desk-top">
+              <div class="mini-wheel-wrap">
+                <div class="mini-wheel-pointer"></div>
+                <canvas id="mini-wheel-canvas" width="88" height="88"></canvas>
+              </div>
+              <div style="flex:1; min-width:0;">
+                <label class="field-label" for="respin-team-select">Team Purchasing Re-Spin</label>
+                <select class="select" id="respin-team-select"></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div>
+                <label class="field-label" for="respin-price-input">Spin Amount ($)</label>
+                <input class="input font-mono-num" id="respin-price-input" type="number" min="0" step="1" value="5" />
+              </div>
+              <div style="display:flex; align-items:flex-end; padding-bottom:6px;">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="respin-respect-locks" checked />
+                  Skip locked seeds
+                </label>
+              </div>
+            </div>
+
+            <button class="btn btn-crimson" id="btn-trigger-respin" style="width:100%; padding:12px; font-size:0.95rem;">
+              Spin the Seed Wheel Live on Overlay
+            </button>
+            <div id="last-respin-banner" style="font-size:0.8rem; color:var(--gold-bright); min-height:18px; font-weight:600;"></div>
+          </div>
+        </div>
+
+        <div class="surface-panel">
+          <div class="surface-head">
+            <h2 class="surface-title">Customize Seed / Where They Go</h2>
+          </div>
+          <div class="panel-body">
+            <div>
+              <label class="field-label" for="purchase-team-select">Select Team</label>
+              <select class="select" id="purchase-team-select"></select>
+            </div>
+            <div>
+              <label class="field-label" for="purchase-target-seed">Destination Seed & R1 Matchup</label>
+              <select class="select" id="purchase-target-seed"></select>
+            </div>
+            <div class="form-row">
+              <div>
+                <label class="field-label" for="purchase-mode">Placement Rule</label>
+                <select class="select" id="purchase-mode">
+                  <option value="swap">Swap 1-for-1 with target</option>
+                  <option value="shift">Insert & shift other seeds</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="purchase-price">Purchase Cost ($)</label>
+                <input class="input font-mono-num" id="purchase-price" type="number" min="0" step="1" value="5" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div>
+                <label class="field-label" for="purchase-label">Buyer / Custom Tag</label>
+                <input class="input" id="purchase-label" type="text" placeholder="e.g. Bought by Alex" />
+              </div>
+              <div style="display:flex; align-items:flex-end; padding-bottom:6px;">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="purchase-animate" checked />
+                  Animate on Overlay
+                </label>
+              </div>
+            </div>
+            <button class="btn btn-ice" id="btn-purchase-move" style="width:100%;">
+              Apply Custom Seed Placement
+            </button>
+          </div>
+        </div>
+
+        <!-- Countdown Timer Control -->
+        <div class="surface-panel gold-top">
+          <div class="surface-head">
+            <h2 class="surface-title">Countdown Timer</h2>
+            <span class="font-mono-num" id="dash-timer-readout" style="font-size:1.35rem; font-weight:700; color:var(--gold-bright);">10:00</span>
+          </div>
+          <div class="panel-body">
+            <div class="form-row">
+              <div>
+                <label class="field-label" for="timer-label-input">Timer Label</label>
+                <input class="input" id="timer-label-input" type="text" value="Re-Spin Window" />
+              </div>
+              <div style="display:flex; align-items:flex-end; padding-bottom:6px;">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="timer-visible-check" checked />
+                  Show on Overlay
+                </label>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end;">
+              <div>
+                <label class="field-label" for="timer-mins-input">Minutes</label>
+                <input class="input font-mono-num" id="timer-mins-input" type="number" min="0" max="999" value="10" />
+              </div>
+              <div>
+                <label class="field-label" for="timer-secs-input">Seconds</label>
+                <input class="input font-mono-num" id="timer-secs-input" type="number" min="0" max="59" value="0" />
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btn-timer-set" style="height:36px;">Set</button>
+            </div>
+
+            <div class="quick-chips">
+              <button type="button" class="btn btn-ghost btn-xs timer-preset-btn" data-mins="5">5m</button>
+              <button type="button" class="btn btn-ghost btn-xs timer-preset-btn" data-mins="10">10m</button>
+              <button type="button" class="btn btn-ghost btn-xs timer-preset-btn" data-mins="15">15m</button>
+              <button type="button" class="btn btn-ghost btn-xs timer-preset-btn" data-mins="30">30m</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-timer-plus1m">+1m</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-timer-minus1m">-1m</button>
+            </div>
+
+            <div class="form-row">
+              <button class="btn btn-pine" id="btn-timer-toggle">Start Timer</button>
+              <button class="btn btn-ghost" id="btn-timer-reset">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 2: Teams & Custom Rankings -->
+      <div class="surface-panel gold-top">
+        <div class="surface-head">
+          <h2 class="surface-title">Teams & Rankings</h2>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <label for="bracket-size-input" style="font-size:0.72rem;color:#93c5fd;font-weight:700;text-transform:uppercase;">Teams:</label>
+            <input class="input font-mono-num" id="bracket-size-input" type="number" min="2" max="64" value="8" style="width:66px; padding:4px 7px; font-size:0.82rem; text-align:center;" title="Type exact team count (2-64)" />
+            <button class="btn btn-ice btn-xs" id="btn-set-bracket-size" title="Update bracket to typed team count">Set</button>
+            <button class="btn btn-ghost btn-sm" id="btn-shuffle-all" title="Shuffle all unlocked teams">Shuffle</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <form id="add-team-form" style="display:grid; grid-template-columns: 1fr 78px 46px auto; gap:8px; align-items:end;">
+            <div>
+              <label class="field-label" for="new-team-name">Add Team</label>
+              <input class="input" id="new-team-name" type="text" placeholder="Team Name..." required />
+            </div>
+            <div>
+              <label class="field-label" for="new-team-tag">Tag</label>
+              <input class="input" id="new-team-tag" type="text" maxlength="5" placeholder="TAG" />
+            </div>
+            <div>
+              <label class="field-label" for="new-team-color">Color</label>
+              <input class="input" id="new-team-color" type="color" value="#c8102e" style="padding:3px; height:36px; cursor:pointer;" />
+            </div>
+            <button class="btn btn-pine" type="submit" style="height:36px;">+ Add</button>
+          </form>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:var(--muted);">
+            <span>Drag rows or click arrows to customize rankings live</span>
+            <button class="btn btn-ghost btn-xs" id="btn-load-demo">Load Sample Roster</button>
+          </div>
+
+          <div class="team-list" id="team-list"></div>
+        </div>
+      </div>
+
+      <!-- Column 3: Chip In + Payment Methods + Log -->
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="surface-panel pine-top">
+          <div class="surface-head">
+            <h2 class="surface-title">Chip In & Prize Pool</h2>
+          </div>
+          <div class="panel-body">
+            <!-- Quick Set Prize Pool & Org Split (Admin-only math note) -->
+            <form id="prize-pool-form" style="padding:10px 12px; background:rgba(4,11,24,0.55); border-left:3px solid var(--gold-bright); display:flex; flex-direction:column; gap:8px;">
+              <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end;">
+                <div>
+                  <label class="field-label" for="quick-base-prize">Set Prize Pool ($)</label>
+                  <input class="input font-mono-num" id="quick-base-prize" type="number" min="0" step="1" value="0" />
+                </div>
+                <div>
+                  <label class="field-label" for="quick-respin-pct">Respin % to Pool</label>
+                  <input class="input font-mono-num" id="quick-respin-pct" type="number" min="0" max="100" step="1" value="50" />
+                </div>
+                <button class="btn btn-pine btn-sm" type="submit" style="height:36px;">Apply</button>
+              </div>
+              <div id="admin-split-note" style="font-size:0.74rem; color:#93c5fd; font-family:'Space Mono',monospace;">
+                Admin Math: $0 to Pool · $0 to Org (50/50)
+              </div>
+            </form>
+
+            <form id="chip-in-form" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="form-row">
+                <div>
+                  <label class="field-label" for="chip-contributor">Name / Team</label>
+                  <input class="input" id="chip-contributor" type="text" placeholder="e.g. Jordan / USI" />
+                </div>
+                <div>
+                  <label class="field-label" for="chip-amount">Amount ($)</label>
+                  <input class="input font-mono-num" id="chip-amount" type="number" min="1" step="0.5" value="10" required />
+                </div>
+              </div>
+              <div class="quick-chips">
+                <button type="button" class="btn btn-ghost btn-xs quick-chip-btn" data-amt="5">+$5</button>
+                <button type="button" class="btn btn-ghost btn-xs quick-chip-btn" data-amt="10">+$10</button>
+                <button type="button" class="btn btn-ghost btn-xs quick-chip-btn" data-amt="20">+$20</button>
+                <button type="button" class="btn btn-ghost btn-xs quick-chip-btn" data-amt="50">+$50</button>
+              </div>
+              <div>
+                <label class="field-label" for="chip-note">Note (optional)</label>
+                <input class="input" id="chip-note" type="text" placeholder="e.g. For 1st place pot" />
+              </div>
+              <button class="btn btn-brass" type="submit" style="width:100%;">Add Chip-In to Live Pot</button>
+            </form>
+
+            <div>
+              <div class="field-label">Recent Chip-Ins</div>
+              <div class="feed-list" id="chip-in-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-panel">
+          <div class="surface-head">
+            <h2 class="surface-title">Payment Methods (Overlay)</h2>
+          </div>
+          <div class="panel-body">
+            <form id="payment-methods-form" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="form-row">
+                <div>
+                  <label class="field-label" for="pm-venmo">Venmo</label>
+                  <input class="input" id="pm-venmo" type="text" placeholder="@USI-Esports" />
+                </div>
+                <div>
+                  <label class="field-label" for="pm-cashapp">Cash App</label>
+                  <input class="input" id="pm-cashapp" type="text" placeholder="$USIEsports" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div>
+                  <label class="field-label" for="pm-paypal">PayPal</label>
+                  <input class="input" id="pm-paypal" type="text" placeholder="paypal.me/usiesports" />
+                </div>
+                <div>
+                  <label class="field-label" for="pm-other-label">Other Label</label>
+                  <input class="input" id="pm-other-label" type="text" placeholder="Zelle" />
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="pm-other-value">Other Handle / Email</label>
+                <input class="input" id="pm-other-value" type="text" placeholder="esports@usi.edu" />
+              </div>
+              <button class="btn btn-ice" type="submit" style="width:100%;">Save Payment Methods to Overlay</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="surface-panel">
+          <div class="surface-head">
+            <h2 class="surface-title">Re-Spin & Placement Log</h2>
+          </div>
+          <div class="panel-body">
+            <div class="feed-list" id="respin-history-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Interactive Matchups Preview -->
+    <section class="surface-panel gold-top">
+      <div class="surface-head">
+        <h2 class="surface-title">Live Matchups & Re-Spin Hub Preview</h2>
+        <button class="btn btn-ghost btn-sm" id="btn-reset-winners">Reset Match Winners</button>
+      </div>
+      <div class="bracket-panel">
+        <div class="bracket-stage" id="dashboard-bracket"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Team Modal -->
+  <div class="modal-backdrop" id="edit-team-modal">
+    <div class="surface-panel modal-card">
+      <h3 class="surface-title" style="margin:0;">Edit Team</h3>
+      <input type="hidden" id="edit-team-id" />
+      <div>
+        <label class="field-label" for="edit-team-name">Team Name</label>
+        <input class="input" id="edit-team-name" type="text" />
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="field-label" for="edit-team-tag">Tag</label>
+          <input class="input" id="edit-team-tag" type="text" maxlength="5" />
+        </div>
+        <div>
+          <label class="field-label" for="edit-team-color">Team Color</label>
+          <input class="input" id="edit-team-color" type="color" style="padding:3px; height:36px;" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="field-label" for="edit-team-respin-count">Respin Count</label>
+          <input class="input font-mono-num" id="edit-team-respin-count" type="number" min="0" />
+        </div>
+        <div>
+          <label class="field-label" for="edit-team-respin-spent">Respin Spent ($)</label>
+          <input class="input font-mono-num" id="edit-team-respin-spent" type="number" min="0" step="1" />
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="edit-team-purchased-label">Custom Purchase / Sponsor Label</label>
+        <input class="input" id="edit-team-purchased-label" type="text" placeholder="Optional badge text" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+        <button class="btn btn-ghost" id="btn-cancel-edit-team">Cancel</button>
+        <button class="btn btn-ice" id="btn-save-edit-team">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="surface-panel modal-card" style="max-width:560px;">
+      <h3 class="surface-title" style="margin:0;">Tournament & Overlay Settings</h3>
+      <div class="form-row">
+        <div>
+          <label class="field-label" for="set-tournament-name">Tournament Name</label>
+          <input class="input" id="set-tournament-name" type="text" />
+        </div>
+        <div>
+          <label class="field-label" for="set-subtitle">Subtitle</label>
+          <input class="input" id="set-subtitle" type="text" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="field-label" for="set-respin-price">Default Re-Spin Price ($)</label>
+          <input class="input font-mono-num" id="set-respin-price" type="number" min="0" step="1" />
+        </div>
+        <div>
+          <label class="field-label" for="set-base-prize">Base Prize Pool ($)</label>
+          <input class="input font-mono-num" id="set-base-prize" type="number" min="0" step="1" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="field-label" for="set-respin-pct">Respin % Going to Prize Pool</label>
+          <input class="input font-mono-num" id="set-respin-pct" type="number" min="0" max="100" step="1" />
+        </div>
+        <div>
+          <label class="field-label" for="set-respin-adj">Respin Total Adjustment ($)</label>
+          <input class="input font-mono-num" id="set-respin-adj" type="number" step="1" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="field-label" for="set-payment-label">Chip-In Label</label>
+          <input class="input" id="set-payment-label" type="text" placeholder="Chip In / $5 Re-Spin" />
+        </div>
+        <div>
+          <label class="field-label" for="set-payment-info">Extra Note (optional)</label>
+          <input class="input" id="set-payment-info" type="text" placeholder="Ask host for details" />
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="set-admin-pin">Co-Host PIN (optional)</label>
+        <input class="input" id="set-admin-pin" type="password" placeholder="Leave blank for open access" />
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-top:4px;">
+        <label class="checkbox-row"><input type="checkbox" id="set-preshow-mode" /> Preshow Mode (Round 1 + Re-Spin Hub)</label>
+        <label class="checkbox-row"><input type="checkbox" id="set-include-respins" /> Include Respins in Total Pot</label>
+        <label class="checkbox-row"><input type="checkbox" id="set-overlay-snow" /> Overlay Falling Snow</label>
+        <label class="checkbox-row"><input type="checkbox" id="set-overlay-lights" /> Overlay Holiday Lights</label>
+        <label class="checkbox-row"><input type="checkbox" id="set-overlay-ticker" /> Overlay Bottom Ticker</label>
+        <label class="checkbox-row"><input type="checkbox" id="set-overlay-team-respins" /> Show Spin Count in Bracket</label>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px;">
+        <button class="btn btn-crimson btn-sm" id="btn-reset-money">Reset Money & Logs</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-ghost" id="btn-close-settings">Cancel</button>
+          <button class="btn btn-ice" id="btn-save-settings">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Co-Host PIN Modal -->
+  <div class="modal-backdrop" id="pin-modal">
+    <div class="surface-panel gold-top modal-card" style="max-width:380px;">
+      <h3 class="surface-title" style="margin:0;">Co-Host PIN Required</h3>
+      <p style="margin:0; font-size:0.85rem; color:#cbd5e1;">Enter the tournament co-host PIN to make live updates.</p>
+      <input class="input" id="pin-input" type="password" placeholder="Enter PIN..." />
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-ghost" id="btn-close-pin">Cancel</button>
+        <button class="btn btn-brass" id="btn-submit-pin">Unlock Controls</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <script src="/js/snow.js"></script>
+  <script src="/js/ws-client.js"></script>
+  <script src="/js/bracket-render.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

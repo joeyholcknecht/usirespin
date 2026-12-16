@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USI Memorial Madness Bracket — Stream Overlay</title>
+  <link rel="stylesheet" href="/css/winter.css" />
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    #snow-canvas {
+      z-index: 75;
+    }
+
+    body.winter-bg {
+      background:
+        radial-gradient(ellipse 80% 45% at 15% 0%, rgba(200, 16, 46, 0.24), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 88% 10%, rgba(56, 189, 248, 0.16), transparent 58%),
+        radial-gradient(ellipse 80% 50% at 50% 100%, rgba(22, 163, 74, 0.16), transparent 62%),
+        linear-gradient(170deg, #030914 0%, #071326 55%, #050e1d 100%);
+    }
+
+    /* Atmospheric SVG Pine & Mountain Horizon along bottom */
+    .winter-horizon-svg {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 150px;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0.42;
+    }
+
+    .overlay-root {
+      position: relative;
+      z-index: 10;
+      width: 100vw;
+      height: 100vh;
+      padding: 14px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Sleek Chamfered Broadcast Header (no heavy rectangular frame) */
+    .ov-header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 11px 20px 10px;
+      background: linear-gradient(100deg, rgba(5, 13, 27, 0.94) 0%, rgba(12, 29, 58, 0.9) 62%, rgba(92, 10, 26, 0.88) 100%);
+      border-top: 2px solid rgba(125, 211, 252, 0.42);
+      border-bottom: 2px solid rgba(252, 211, 77, 0.45);
+      clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+      flex-shrink: 0;
+    }
+
+    .ov-lights {
+      position: absolute;
+      top: -1px;
+      left: 16px;
+      right: 24px;
+      height: 16px;
+      pointer-events: none;
+    }
+
+    .ov-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .ov-title {
+      margin: 0;
+      font-family: 'Big Shoulders Display', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 0.88;
+      color: #ffffff;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    .ov-sub {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #bae6fd;
+    }
+
+    .ov-live-badge {
+      padding: 2px 9px;
+      clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+      background: var(--crimson);
+      color: #ffffff;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* Angled Scoreboard Strip (replaces boxy cards) */
+    .ov-money-bar {
+      display: flex;
+      align-items: stretch;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .money-box {
+      padding: 7px 16px;
+      background: rgba(4, 11, 24, 0.78);
+      border-top: 2px solid #4ade80;
+      clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 148px;
+    }
+
+    .money-box.respin-box {
+      border-top-color: var(--crimson-bright);
+    }
+
+    .money-box.pot-box {
+      border-top-color: var(--gold-bright);
+      background: linear-gradient(155deg, rgba(245, 158, 11, 0.2), rgba(4, 11, 24, 0.84));
+    }
+
+    .money-box.timer-box {
+      border-top-color: var(--frost);
+      background: rgba(6, 17, 36, 0.88);
+      min-width: 136px;
+    }
+
+    .money-box.timer-box.urgent {
+      border-top-color: var(--crimson-bright);
+      background: linear-gradient(155deg, rgba(200, 16, 46, 0.34), rgba(4, 11, 24, 0.9));
+    }
+
+    .money-lbl {
+      font-family: 'Big Shoulders Display', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #93c5fd;
+    }
+
+    .money-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1.05;
+      margin-top: 1px;
+    }
+
+    .money-sub {
+      font-size: 0.68rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    /* Open Main Stage (no boxy outer wrappers!) */
+    .ov-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 18px;
+    }
+
+    .ov-rankings {
+      width: 274px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, rgba(8, 20, 42, 0.86) 0%, rgba(5, 13, 27, 0.72) 100%);
+      border-left: 3px solid var(--frost);
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+      overflow: hidden;
+    }
+
+    .ov-panel-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(125, 211, 252, 0.2);
+      font-family: 'Big Shoulders Display', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ov-rank-list {
+      flex: 1;
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .ov-rank-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: rgba(4, 11, 24, 0.56);
+      border-left: 3px solid transparent;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.82rem;
+      transition: transform 0.35s ease, background 0.35s ease;
+    }
+
+    .ov-rank-item.highlight-swap {
+      background: rgba(252, 211, 77, 0.18);
+      transform: translateX(4px);
+    }
+
+    /* Floating Bracket Stage (open air, no heavy box!) */
+    .ov-bracket-wrap {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Sleek Broadcast Ticker Rail */
+    .ov-ticker {
+      height: 36px;
+      flex-shrink: 0;
+      background: linear-gradient(90deg, rgba(6, 16, 33, 0.94), rgba(10, 24, 48, 0.9));
+      border-top: 1px solid rgba(125, 211, 252, 0.28);
+      clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 12px 100%);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      padding: 0 18px 0 0;
+      gap: 14px;
+    }
+
+    .ticker-tag {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      padding: 0 18px 0 16px;
+      background: var(--crimson);
+      clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+      color: #ffffff;
+      font-family: 'Big Shoulders Display', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .ticker-track-wrap {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      height: 100%;
+      display: flex;
+      align-items: center;
+    }
+
+    .ticker-track {
+      display: inline-flex;
+      align-items: center;
+      gap: 40px;
+      white-space: nowrap;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      animation: tickerScroll 28s linear infinite;
+    }
+
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Chip-in lower-right alert */
+    .ov-chip-toast {
+      position: fixed;
+      top: 108px;
+      right: 26px;
+      z-index: 60;
+      padding: 12px 20px;
+      background: linear-gradient(135deg, rgba(16, 72, 40, 0.96), rgba(6, 16, 33, 0.96));
+      border-left: 4px solid #4ade80;
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      display: none;
+      align-items: center;
+      gap: 12px;
+      animation: popIn 0.28s ease-out;
+    }
+
+    .ov-chip-toast.show { display: flex; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* BESPOKE SPINNING WINTER PRIZE WHEEL MODAL */
+    .respin-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(3, 8, 19, 0.86);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .respin-modal.active {
+      display: flex;
+      animation: fadeInModal 0.24s ease-out;
+    }
+
+    @keyframes fadeInModal {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .wheel-stage-card {
+      width: 100%;
+      max-width: 900px;
+      padding: 26px 30px;
+      background:
+        radial-gradient(circle at 30% 50%, rgba(200, 16, 46, 0.24), transparent 55%),
+        linear-gradient(165deg, rgba(13, 30, 58, 0.97) 0%, rgba(5, 13, 27, 0.98) 100%);
+      border-top: 3px solid var(--crimson-bright);
+      border-bottom: 3px solid var(--gold-bright);
+      clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 28px;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .wheel-container {
+      position: relative;
+      width: 360px;
+      height: 360px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-clacker {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      transform-origin: 50% 6px;
+      z-index: 5;
+      width: 28px;
+      height: 36px;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.75));
+      transition: transform 0.06s ease-out;
+    }
+
+    .wheel-info-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .respin-kicker {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 4px 14px;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      background: var(--crimson);
+      color: #ffffff;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .respin-team-banner {
+      font-family: 'Big Shoulders Display', sans-serif;
+      font-size: 3.4rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      line-height: 0.9;
+      color: #ffffff;
+    }
+
+    .respin-current-sub {
+      font-size: 0.94rem;
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .respin-result-banner {
+      margin-top: 8px;
+      padding: 14px 18px;
+      background: rgba(4, 11, 24, 0.88);
+      border-left: 5px solid var(--gold-bright);
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .respin-result-banner.revealed {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .respin-result-main {
+      font-family: 'Big Shoulders Display', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+    }
+
+    .respin-result-sub {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #4ade80;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Subtle Winter Mountain & Pine Horizon Silhouette -->
+  <svg class="winter-horizon-svg" viewBox="0 0 1920 150" preserveAspectRatio="none">
+    <path d="M0,150 L0,105 L140,55 L290,115 L470,40 L680,110 L890,60 L1080,118 L1280,35 L1490,102 L1690,48 L1920,100 L1920,150 Z" fill="#091a36"/>
+    <path d="M0,150 L0,122 L110,95 L230,128 L380,82 L540,124 L740,88 L960,130 L1180,78 L1380,124 L1580,86 L1760,126 L1920,96 L1920,150 Z" fill="#050e1e"/>
+  </svg>
+
+  <div class="overlay-root">
+    <!-- Broadcast Header -->
+    <header class="ov-header">
+      <div class="holiday-lights ov-lights" id="ov-lights"></div>
+      <div class="ov-brand">
+        <div class="usi-crest">
+          <img src="/assets/usi-esports-logo.jpg" alt="USI Esports Logo" />
+        </div>
+        <div>
+          <h1 class="ov-title" id="ov-title">USI Memorial Madness Bracket</h1>
+          <div class="ov-sub">
+            <span class="ov-live-badge">LIVE PRESHOW</span>
+            <span id="ov-subtitle">Winter Ranking & Live $5 Re-Spin</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ov-money-bar">
+        <div class="money-box timer-box" id="ov-timer-box">
+          <span class="money-lbl" id="ov-timer-label">Re-Spin Window</span>
+          <span class="money-val" id="ov-timer-val" style="color:#f8fafc;">10:00</span>
+          <span class="money-sub" id="ov-timer-sub">Standby</span>
+        </div>
+        <div class="money-box">
+          <span class="money-lbl" id="ov-chip-label">Chipped In</span>
+          <span class="money-val" id="ov-chipped-val" style="color:#4ade80;">$0</span>
+          <span class="money-sub" id="ov-payment-info">Prize Pool</span>
+        </div>
+        <div class="money-box respin-box">
+          <span class="money-lbl">Respinned Money</span>
+          <span class="money-val" id="ov-respinned-val" style="color:#fb7185;">$0</span>
+          <span class="money-sub" id="ov-respins-sub">0 spins @ $5</span>
+        </div>
+        <div class="money-box pot-box" id="ov-total-box">
+          <span class="money-lbl">Total Pot</span>
+          <span class="money-val" id="ov-total-val" style="color:var(--gold-bright);">$0</span>
+          <span class="money-sub" id="ov-bracket-sub">8-Team Bracket</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Stage -->
+    <main class="ov-stage">
+      <aside class="ov-rankings" id="ov-rankings-panel">
+        <div class="ov-panel-head">
+          <span>Live Seedings</span>
+          <span id="ov-team-count" style="font-size:0.9rem; color:var(--gold-bright);">8 Teams</span>
+        </div>
+        <div class="ov-rank-list" id="ov-rank-list"></div>
+      </aside>
+
+      <section class="ov-bracket-wrap">
+        <div class="ov-bracket-stage" id="ov-bracket" style="flex:1; min-height:0;"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Ticker -->
+    <footer class="ov-ticker" id="ov-ticker">
+      <span class="ticker-tag">Live Wire</span>
+      <div class="ticker-track-wrap">
+        <div class="ticker-track" id="ov-ticker-track"></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Chip-In Toast -->
+  <div class="ov-chip-toast" id="ov-chip-toast">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    <div>
+      <div id="ov-chip-toast-title" style="font-family:'Big Shoulders Display',sans-serif;font-size:1.65rem;font-weight:800;line-height:1;color:#86efac;">+$20 CHIPPED IN!</div>
+      <div id="ov-chip-toast-sub" style="font-size:0.8rem;color:#f8fafc;">Thanks for supporting the pot!</div>
+    </div>
+  </div>
+
+  <!-- Spinning Winter Seed Wheel Modal -->
+  <div class="respin-modal" id="respin-modal">
+    <div class="wheel-stage-card">
+      <div class="wheel-container">
+        <svg class="wheel-clacker" id="wheel-clacker" viewBox="0 0 28 36">
+          <polygon points="14,35 2,4 26,4" fill="#fcd34d" stroke="#860a1e" stroke-width="2.5"/>
+          <circle cx="14" cy="7" r="4" fill="#050d1b"/>
+        </svg>
+        <canvas id="respin-wheel-canvas" width="360" height="360"></canvas>
+      </div>
+
+      <div class="wheel-info-col">
+        <span class="respin-kicker" id="rm-kicker">$5 LIVE SEED RE-SPIN</span>
+        <div class="respin-team-banner" id="rm-team-name">Team Name</div>
+        <div class="respin-current-sub" id="rm-current-sub">Current Seed #6 — Spinning the Winter Wheel...</div>
+
+        <div class="respin-result-banner" id="rm-result-banner">
+          <div class="respin-result-main" id="rm-result-main"></div>
+          <div class="respin-result-sub" id="rm-result-sub"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/snow.js"></script>
+  <script src="/js/ws-client.js"></script>
+  <script src="/js/bracket-render.js"></script>
+  <script src="/js/overlay.js"></script>
+</body>
+</html>
