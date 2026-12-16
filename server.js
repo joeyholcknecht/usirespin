@@ -79,9 +79,17 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 
-const LOGIN_ASSET_PATHS = new Set([
+const PUBLIC_GET_PATHS = new Set([
+  '/overlay',
+  '/overlay.html',
+  '/view',
+  '/view.html',
+  '/api/state',
   '/css/winter.css',
   '/js/snow.js',
+  '/js/ws-client.js',
+  '/js/bracket-render.js',
+  '/js/overlay.js',
   '/assets/usi-esports-logo.jpg'
 ]);
 
@@ -124,7 +132,7 @@ function requireSiteAuth(req, res, next) {
   if (
     req.method === 'GET' &&
     !req.path.includes('..') &&
-    LOGIN_ASSET_PATHS.has(req.path)
+    PUBLIC_GET_PATHS.has(req.path)
   ) {
     return next();
   }
@@ -182,15 +190,7 @@ app.get('/view', (_req, res) => {
 });
 
 const server = http.createServer(app);
-const wss = new WebSocketServer({
-  server,
-  verifyClient: (info, done) => {
-    if (isValidSiteAuthRequest(info.req)) {
-      return done(true);
-    }
-    return done(false, 401, 'Unauthorized');
-  }
-});
+const wss = new WebSocketServer({ server });
 
 function broadcast(payload) {
   const message = JSON.stringify(payload);

@@ -60,59 +60,74 @@ test('auth helpers validate password, persistent HMAC tokens, and safe redirects
   assert.equal(sanitizeNextPath('/login'), '/');
 });
 
-test('site password gate blocks unauthenticated routes, issues persistent cookie, and unlocks site + WS', async (t) => {
+test('dashboard & mutating APIs require password cookie while /overlay, /view, and WS remain public', async (t) => {
   const { baseUrl, wsUrl } = await startTestServer();
   t.after(async () => {
     await stopTestServer();
   });
 
-  // 1. Unauthenticated page routes redirect to /login
+  // 1. Dashboard routes redirect to /login without auth
   const homeRes = await rawHttpGet(`${baseUrl}/`);
   assert.equal(homeRes.status, 302);
   assert.equal(homeRes.headers.location, '/login');
 
+  const indexRes = await rawHttpGet(`${baseUrl}/index.html`);
+  assert.equal(indexRes.status, 302);
+  assert.equal(indexRes.headers.location, '/login?next=%2Findex.html');
+
+  // 2. Dashboard JS and mutating admin APIs return 401 without auth
+  const dashJsRes = await fetch(`${baseUrl}/js/dashboard.js`);
+  assert.equal(dashJsRes.status, 401);
+
+  const settingsRes = await fetch(`${baseUrl}/api/settings`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tournamentName: 'Hacked' })
+  });
+  assert.equal(settingsRes.status, 401);
+  const settingsErr = await settingsRes.json();
+  assert.equal(settingsErr.code, 'SITE_AUTH_REQUIRED');
+
+  const teamPostRes = await fetch(`${baseUrl}/api/teams`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Unauthorized Team' })
+  });
+  assert.equal(teamPostRes.status, 401);
+
+  // 3. /overlay, /view, /api/state, overlay scripts, and WebSocket load publicly without password
   const overlayRes = await rawHttpGet(`${baseUrl}/overlay?bg=winter`);
-  assert.equal(overlayRes.status, 302);
-  assert.equal(overlayRes.headers.location, '/login?next=%2Foverlay%3Fbg%3Dwinter');
+  assert.equal(overlayRes.status, 200);
+  assert.match(overlayRes.body, /Stream Overlay/);
 
   const viewRes = await rawHttpGet(`${baseUrl}/view`);
-  assert.equal(viewRes.status, 302);
-  assert.equal(viewRes.headers.location, '/login?next=%2Fview');
+  assert.equal(viewRes.status, 200);
+  assert.match(viewRes.body, /Live Winter Bracket/);
 
-  // 2. Unauthenticated API and gated JS assets return 401
-  const apiRes = await fetch(`${baseUrl}/api/state`);
-  assert.equal(apiRes.status, 401);
-  const apiErr = await apiRes.json();
-  assert.equal(apiErr.code, 'SITE_AUTH_REQUIRED');
+  const stateRes = await fetch(`${baseUrl}/api/state`);
+  assert.equal(stateRes.status, 200);
+  const publicState = await stateRes.json();
+  assert.ok(Array.isArray(publicState.teams));
 
-  const jsRes = await fetch(`${baseUrl}/js/dashboard.js`);
-  assert.equal(jsRes.status, 401);
+  const overlayJsRes = await fetch(`${baseUrl}/js/overlay.js`);
+  assert.equal(overlayJsRes.status, 200);
 
-  // 3. Login page & login-screen theme assets load cleanly without auth
+  const publicWsMsg = await new Promise((resolve, reject) => {
+    const ws = new WebSocket(wsUrl);
+    ws.on('message', (data) => {
+      const parsed = JSON.parse(data.toString());
+      ws.close();
+      resolve(parsed);
+    });
+    ws.on('error', reject);
+  });
+  assert.equal(publicWsMsg.type, 'state');
+  assert.ok(publicWsMsg.state);
+
+  // 4. Login page loads cleanly
   const loginPageRes = await fetch(`${baseUrl}/login`);
   assert.equal(loginPageRes.status, 200);
-  const loginHtml = await loginPageRes.text();
-  assert.match(loginHtml, /USI Memorial Madness/);
-
-  const cssRes = await fetch(`${baseUrl}/css/winter.css`);
-  assert.equal(cssRes.status, 200);
-
-  // 4. Unauthenticated WebSocket connection is rejected
-  await assert.rejects(
-    () =>
-      new Promise((resolve, reject) => {
-        const ws = new WebSocket(wsUrl);
-        ws.on('open', () => {
-          ws.close();
-          resolve('opened');
-        });
-        ws.on('error', (err) => reject(err));
-        ws.on('unexpected-response', (_req, res) => {
-          reject(new Error(`WS_HTTP_${res.statusCode}`));
-        });
-      }),
-    /WS_HTTP_401|401/
-  );
+  assert.match(await loginPageRes.text(), /USI Memorial Madness/);
 
   // 5. Wrong password returns 401 and sets no auth cookie
   const badLogin = await fetch(`${baseUrl}/api/site-login`, {
@@ -138,34 +153,24 @@ test('site password gate blocks unauthenticated routes, issues persistent cookie
 
   const cookiePair = setCookie.split(';')[0];
 
-  // 7. Cookie grants access to pages, API, JS, and WebSocket
+  // 7. Cookie unlocks dashboard page, dashboard.js, and admin APIs
   const authedHome = await rawHttpGet(`${baseUrl}/`, { Cookie: cookiePair });
   assert.equal(authedHome.status, 200);
   assert.match(authedHome.body, /USI Memorial Madness/);
 
-  const authedOverlay = await rawHttpGet(`${baseUrl}/overlay`, { Cookie: cookiePair });
-  assert.equal(authedOverlay.status, 200);
-
-  const authedApi = await fetch(`${baseUrl}/api/state`, {
+  const authedDashJs = await fetch(`${baseUrl}/js/dashboard.js`, {
     headers: { Cookie: cookiePair }
   });
-  assert.equal(authedApi.status, 200);
-  const snapshot = await authedApi.json();
-  assert.ok(Array.isArray(snapshot.teams));
+  assert.equal(authedDashJs.status, 200);
 
-  const wsMsg = await new Promise((resolve, reject) => {
-    const ws = new WebSocket(wsUrl, { headers: { Cookie: cookiePair } });
-    ws.on('message', (data) => {
-      const parsed = JSON.parse(data.toString());
-      ws.close();
-      resolve(parsed);
-    });
-    ws.on('error', reject);
+  const authedAuthCheck = await fetch(`${baseUrl}/api/auth/check`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookiePair },
+    body: JSON.stringify({ pin: '' })
   });
-  assert.equal(wsMsg.type, 'state');
-  assert.ok(wsMsg.state);
+  assert.equal(authedAuthCheck.status, 200);
 
-  // 8. Logout clears the cookie
+  // 8. Logout clears the cookie and locks dashboard again
   const logoutRes = await fetch(`${baseUrl}/api/site-logout`, {
     method: 'POST',
     headers: { Cookie: cookiePair }
