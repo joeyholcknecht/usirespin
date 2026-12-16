@@ -12,7 +12,12 @@
 
     async function fetchState() {
       try {
-        const res = await fetch('/api/state', { cache: 'no-store' });
+        const res = await fetch('/api/state', { cache: 'no-store', credentials: 'same-origin' });
+        if (res.status === 401) {
+          const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
+          window.location.href = `/login?next=${nextUrl}`;
+          return;
+        }
         if (res.ok) {
           const data = await res.json();
           if (typeof handlers.onState === 'function') handlers.onState(data);

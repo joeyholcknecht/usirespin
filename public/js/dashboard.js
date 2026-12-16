@@ -118,6 +118,12 @@
     });
 
     if (res.status === 401) {
+      const errData = await res.json().catch(() => ({}));
+      if (errData.code === 'SITE_AUTH_REQUIRED') {
+        const nextUrl = encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.href = `/login?next=${nextUrl}`;
+        throw new Error('Site password required.');
+      }
       document.getElementById('pin-modal').classList.add('open');
       throw new Error('Co-host PIN required.');
     }
@@ -234,6 +240,7 @@
       })
       .join('');
 
+    // Drag-and-drop ranking
     list.querySelectorAll('.team-row').forEach((row) => {
       row.addEventListener('dragstart', () => {
         draggedTeamId = row.dataset.teamId;
@@ -265,6 +272,7 @@
       });
     });
 
+    // Up / Down / Lock / Edit / Delete buttons
     list.querySelectorAll('.act-up').forEach((btn) => {
       btn.addEventListener('click', () => moveOrder(btn.dataset.id, -1));
     });
@@ -480,6 +488,7 @@
     }
   }, 250);
 
+  // Modal helpers
   function openEditTeamModal(teamId) {
     const team = currentState?.teams.find((t) => t.id === teamId);
     if (!team) return;
@@ -514,6 +523,7 @@
     document.getElementById('settings-modal').classList.add('open');
   }
 
+  // Event listeners
   document.getElementById('respin-price-input').addEventListener('input', (e) => {
     e.target.dataset.touched = '1';
   });
@@ -766,6 +776,17 @@
     document.getElementById('pin-modal').classList.add('open');
   });
 
+  const lockSiteBtn = document.getElementById('btn-site-logout');
+  if (lockSiteBtn) {
+    lockSiteBtn.addEventListener('click', async () => {
+      try {
+        await fetch('/api/site-logout', { method: 'POST', credentials: 'same-origin' });
+      } catch (_) {}
+      window.location.href = '/login';
+    });
+  }
+
+  // Countdown Timer controls
   async function sendTimer(payload) {
     try {
       await api('/api/timer', 'POST', payload);
@@ -849,6 +870,7 @@
     }
   });
 
+  // Live WebSocket connection
   window.LiveStateClient.connectLiveState({
     onStatus(connected) {
       const pill = document.getElementById('live-status-pill');

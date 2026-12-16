@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USI Memorial Madness Bracket — Site Access</title>
+  <link rel="stylesheet" href="/css/winter.css" />
+  <style>
+    html, body {
+      min-height: 100%;
+    }
+
+    .login-shell {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px 40px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      padding: 26px 26px 24px;
+      background: linear-gradient(155deg, rgba(10, 24, 48, 0.94), rgba(5, 13, 27, 0.97));
+      border-top: 3px solid var(--crimson-bright);
+      border-bottom: 2px solid rgba(252, 211, 77, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+    }
+
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(125, 211, 252, 0.16);
+    }
+
+    .login-title {
+      margin: 0;
+      font-family: 'Big Shoulders Display', sans-serif;
+      font-size: 2.1rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 0.9;
+      color: #ffffff;
+    }
+
+    .login-kicker {
+      display: inline-block;
+      margin-bottom: 4px;
+      padding: 2px 8px;
+      background: var(--crimson);
+      color: #ffffff;
+      clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .login-sub {
+      margin: 4px 0 0;
+      font-size: 0.82rem;
+      color: #93c5fd;
+    }
+
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrap .input {
+      padding-right: 72px;
+      font-size: 1rem;
+    }
+
+    .toggle-pass-btn {
+      position: absolute;
+      right: 8px;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 5px 8px;
+      cursor: pointer;
+    }
+
+    .toggle-pass-btn:hover {
+      background: rgba(148, 163, 184, 0.26);
+      color: #ffffff;
+    }
+
+    .login-error {
+      min-height: 20px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #fda4af;
+    }
+
+    .login-note {
+      margin: 2px 0 0;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      text-align: center;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body class="winter-site">
+  <canvas id="snow-canvas"></canvas>
+  <div class="holiday-lights" id="login-lights" style="position:fixed; top:0; left:0; right:0; z-index:20;"></div>
+
+  <main class="login-shell">
+    <section class="login-card">
+      <div class="login-brand">
+        <div class="usi-crest">
+          <img src="/assets/usi-esports-logo.jpg" alt="USI Esports Logo" />
+        </div>
+        <div>
+          <span class="login-kicker">Private Tournament Access</span>
+          <h1 class="login-title">USI Memorial Madness</h1>
+          <p class="login-sub">Enter the site password to unlock dashboard, bracket &amp; overlay.</p>
+        </div>
+      </div>
+
+      <form class="login-form" id="login-form">
+        <div>
+          <label class="field-label" for="site-password-input">Site Password</label>
+          <div class="password-wrap">
+            <input
+              class="input"
+              id="site-password-input"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Enter password..."
+              autofocus
+              required
+            />
+            <button type="button" class="toggle-pass-btn" id="btn-toggle-pass">Show</button>
+          </div>
+        </div>
+
+        <div class="login-error" id="login-error" role="alert"></div>
+
+        <button type="submit" class="btn btn-crimson" id="btn-login-submit" style="width:100%; padding:11px 16px; font-size:0.95rem;">
+          Unlock Site
+        </button>
+
+        <p class="login-note">
+          Your access is saved with a persistent browser cookie so you won't need to re-enter the password on this browser.
+        </p>
+      </form>
+    </section>
+  </main>
+
+  <script src="/js/snow.js"></script>
+  <script>
+    (function () {
+      if (window.WinterSnow) {
+        window.WinterSnow.initSnow('snow-canvas', { count: 65, enabled: true, maxDrift: 18 });
+      }
+
+      const lightsEl = document.getElementById('login-lights');
+      if (lightsEl) {
+        const colors = ['red', 'warm', 'pine', 'frost'];
+        lightsEl.innerHTML = Array.from({ length: 34 }, (_, i) => {
+          return '<span class="bulb ' + colors[i % colors.length] + '"></span>';
+        }).join('');
+      }
+
+      const form = document.getElementById('login-form');
+      const input = document.getElementById('site-password-input');
+      const errorEl = document.getElementById('login-error');
+      const submitBtn = document.getElementById('btn-login-submit');
+      const toggleBtn = document.getElementById('btn-toggle-pass');
+
+      toggleBtn.addEventListener('click', () => {
+        const isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        toggleBtn.textContent = isHidden ? 'Hide' : 'Show';
+        input.focus();
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const rawNext = params.get('next') || '/';
+      const safeNext =
+        rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.startsWith('/\\')
+          ? rawNext
+          : '/';
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorEl.textContent = '';
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Checking...';
+
+        try {
+          const res = await fetch('/api/site-login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ password: input.value })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            errorEl.textContent = data.error || 'Incorrect password.';
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Unlock Site';
+            input.select();
+            return;
+          }
+          window.location.replace(safeNext);
+        } catch (err) {
+          errorEl.textContent = 'Connection error. Try again.';
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Unlock Site';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
