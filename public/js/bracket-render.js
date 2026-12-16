@@ -34,7 +34,7 @@
     const label = team
       ? esc(team.name)
       : match.round === 0
-      ? 'BYE'
+      ? (slotSeed ? `Open Slot #${slotSeed}` : 'Open Slot')
       : 'TBD';
 
     const respinBadge =
@@ -102,45 +102,51 @@
   }
 
   function getDensityClass(size) {
-    if (size > 18) return 'bracket-dense';
+    if (size > 24) return 'bracket-ultra-dense';
+    if (size > 16) return 'bracket-dense';
     if (size > 8) return 'bracket-compact';
     return 'bracket-standard';
   }
 
-  function renderByeCards(byes, highlightTeamIds) {
-    if (!byes || !byes.length) return '';
+  function renderByeBracketCard(b, highlightTeamIds) {
+    const hl = b.team && highlightTeamIds && highlightTeamIds.has(b.team.id) ? 'highlight-swap' : '';
+    const seedPad = b.seed < 10 ? `0${b.seed}` : b.seed;
+    const colorStyle = b.team ? `style="border-left-color:${esc(b.team.color)}"` : '';
+    const nameTxt = b.team ? esc(b.team.name) : `Open Slot #${b.seed}`;
     return `
-      <div class="bye-section-label">R1 Bye — Advances to Round 2</div>
-      <div class="bye-list">
-        ${byes
-          .map((b) => {
-            const hl = b.team && highlightTeamIds && highlightTeamIds.has(b.team.id) ? 'highlight-swap' : '';
-            const seedPad = b.seed < 10 ? `0${b.seed}` : b.seed;
-            const colorStyle = b.team ? `style="border-left-color:${esc(b.team.color)}"` : '';
-            const nameTxt = b.team ? esc(b.team.name) : `Seed #${b.seed} (Open)`;
-            return `
-              <div class="bye-card ${hl}" ${colorStyle}>
-                <div class="slot-left">
-                  <span class="seed-badge">${esc(seedPad)}</span>
-                  <span class="team-name-txt">${nameTxt}</span>
-                </div>
-                <span class="bye-next-tag">${esc(b.nextOpponent)}</span>
-              </div>
-            `;
-          })
-          .join('')}
+      <div class="match-card bye-bracket-card ${hl}">
+        <div class="match-slot" ${colorStyle}>
+          <div class="slot-left">
+            <span class="seed-badge">${esc(seedPad)}</span>
+            <span class="team-name-txt">${nameTxt}</span>
+          </div>
+          <span class="bye-pill">R1 BYE</span>
+        </div>
+        <div class="bye-sub-row">
+          <span>Advances automatically to Round 2</span>
+        </div>
       </div>
     `;
+  }
+
+  function renderWingMeta(matchesCount, byesCount) {
+    const parts = [`${matchesCount} Match${matchesCount === 1 ? '' : 'es'}`];
+    if (byesCount > 0) parts.push(`${byesCount} Bye`);
+    return `<span class="bracket-wing-count">${parts.join(' · ')}</span>`;
   }
 
   function renderPreshowBracket(container, bracket, opts) {
     const r0 = bracket.rounds[0];
     const allR0 = r0 ? r0.matches : [];
-    const halfAll = Math.ceil(allR0.length / 2);
 
-    // Filter out BYE-only / empty pairs so NO "vs BYE" dummy cards clutter the bracket
-    const leftMatches = allR0.slice(0, halfAll).filter((m) => m.isRealMatch);
-    const rightMatches = allR0.slice(halfAll).filter((m) => m.isRealMatch);
+    const hasExplicitSides = allR0.some((m) => m.side === 'left' || m.side === 'right');
+    const halfAll = Math.ceil(allR0.length / 2);
+    const leftMatches = hasExplicitSides
+      ? allR0.filter((m) => m.side === 'left' && m.isRealMatch)
+      : allR0.slice(0, halfAll).filter((m) => m.isRealMatch);
+    const rightMatches = hasExplicitSides
+      ? allR0.filter((m) => m.side === 'right' && m.isRealMatch)
+      : allR0.slice(halfAll).filter((m) => m.isRealMatch);
 
     const allByes = bracket.r0Byes || [];
     const leftByes = allByes.filter((b) => b.side === 'left');
@@ -151,16 +157,27 @@
     const price = s.respinPrice ?? 5;
     const densityCls = getDensityClass(bracket.bracketSize);
 
+    const leftCardsHtml = [
+      ...leftByes.map((b) => renderByeBracketCard(b, opts.highlightTeamIds)),
+      ...leftMatches.map((m) => renderMatchCard(m, opts))
+    ].join('');
+
+    const rightCardsHtml = [
+      ...rightByes.map((b) => renderByeBracketCard(b, opts.highlightTeamIds)),
+      ...rightMatches.map((m) => renderMatchCard(m, opts))
+    ].join('');
+
     container.innerHTML = `
       <div class="bracket-shell ${densityCls} bracket-size-${bracket.bracketSize}">
         <div class="preshow-bracket-grid">
-          <div class="preshow-wing">
-            <div class="bracket-round-header">Left Side Matchups</div>
-            <div class="preshow-matches">
-              ${leftMatches.map((m) => renderMatchCard(m, opts)).join('')}
-              ${!leftMatches.length && !leftByes.length ? '<div style="color:#64748b;font-size:0.82rem;text-align:center;padding:18px;">No matchups yet</div>' : ''}
+          <div class="preshow-wing left-wing">
+            <div class="bracket-round-header preshow-wing-head">
+              <span>Left Bracket · Round 1</span>
+              ${renderWingMeta(leftMatches.length, leftByes.length)}
             </div>
-            ${renderByeCards(leftByes, opts.highlightTeamIds)}
+            <div class="preshow-matches">
+              ${leftCardsHtml || '<div style="color:#64748b;font-size:0.82rem;text-align:center;padding:18px;">No matchups yet</div>'}
+            </div>
           </div>
 
           <div class="respin-hub-col">
@@ -186,13 +203,14 @@
             </div>
           </div>
 
-          <div class="preshow-wing">
-            <div class="bracket-round-header">Right Side Matchups</div>
-            <div class="preshow-matches">
-              ${rightMatches.map((m) => renderMatchCard(m, opts)).join('')}
-              ${!rightMatches.length && !rightByes.length ? '<div style="color:#64748b;font-size:0.82rem;text-align:center;padding:18px;">No matchups yet</div>' : ''}
+          <div class="preshow-wing right-wing">
+            <div class="bracket-round-header preshow-wing-head">
+              <span>Right Bracket · Round 1</span>
+              ${renderWingMeta(rightMatches.length, rightByes.length)}
             </div>
-            ${renderByeCards(rightByes, opts.highlightTeamIds)}
+            <div class="preshow-matches">
+              ${rightCardsHtml || '<div style="color:#64748b;font-size:0.82rem;text-align:center;padding:18px;">No matchups yet</div>'}
+            </div>
           </div>
         </div>
       </div>
@@ -224,8 +242,11 @@
 
     const leftColsHtml = outerRounds
       .map((r, rIdx) => {
+        const hasSides = r.matches.some((m) => m.side === 'left' || m.side === 'right');
         const half = Math.ceil(r.matches.length / 2);
-        const matches = r.matches.slice(0, half).filter((m) => (rIdx === 0 ? m.isRealMatch : true));
+        const matches = hasSides
+          ? r.matches.filter((m) => m.side === 'left' && (rIdx === 0 ? m.isRealMatch : true))
+          : r.matches.slice(0, half).filter((m) => (rIdx === 0 ? m.isRealMatch : true));
         return `
           <div class="bracket-round-col">
             <div class="bracket-round-header">${esc(r.name)}</div>
@@ -239,8 +260,11 @@
 
     const rightColsHtml = outerRounds
       .map((r, rIdx) => {
+        const hasSides = r.matches.some((m) => m.side === 'left' || m.side === 'right');
         const half = Math.ceil(r.matches.length / 2);
-        const matches = r.matches.slice(half).filter((m) => (rIdx === 0 ? m.isRealMatch : true));
+        const matches = hasSides
+          ? r.matches.filter((m) => m.side === 'right' && (rIdx === 0 ? m.isRealMatch : true))
+          : r.matches.slice(half).filter((m) => (rIdx === 0 ? m.isRealMatch : true));
         return `
           <div class="bracket-round-col">
             <div class="bracket-round-header">${esc(r.name)}</div>

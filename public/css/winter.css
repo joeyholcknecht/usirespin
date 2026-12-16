@@ -521,10 +521,10 @@ body.winter-site {
   color: #ffffff;
 }
 
-/* Preshow Round 1 + Center Re-Spin Hub (Chamfered Esports Stage) */
+/* Preshow Round 1 + Center Re-Spin Hub (Chamfered Esports Bracket Stage) */
 .preshow-bracket-grid {
   display: grid;
-  grid-template-columns: 1fr 310px 1fr;
+  grid-template-columns: minmax(225px, 1fr) 288px minmax(225px, 1fr);
   gap: 20px;
   width: 100%;
   height: 100%;
@@ -537,36 +537,138 @@ body.winter-site {
   min-width: 0;
 }
 
+.preshow-wing-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bracket-wing-count {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #93c5fd;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
 .preshow-matches {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-around;
-  gap: 9px;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Bracket Connector Stems pointing toward the center */
+.preshow-wing.left-wing .match-card {
+  position: relative;
+  overflow: visible;
+  margin-right: 12px;
+}
+
+.preshow-wing.left-wing .match-card::before {
+  content: '';
+  position: absolute;
+  right: -12px;
+  top: 50%;
+  width: 12px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(125, 211, 252, 0.45), rgba(252, 211, 77, 0.25));
+}
+
+.preshow-wing.right-wing .match-card {
+  position: relative;
+  overflow: visible;
+  margin-left: 12px;
+}
+
+.preshow-wing.right-wing .match-card::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  width: 12px;
+  height: 2px;
+  background: linear-gradient(270deg, rgba(125, 211, 252, 0.45), rgba(252, 211, 77, 0.25));
 }
 
 .preshow-wing .match-slot {
-  min-height: 37px;
-  padding: 7px 11px 7px 9px;
-  font-size: 0.9rem;
+  min-height: 35px;
+  padding: 6px 10px 6px 8px;
+  font-size: 0.88rem;
 }
 
 .preshow-wing .seed-badge {
-  min-width: 28px;
-  height: 22px;
+  min-width: 26px;
+  height: 20px;
+  font-size: 0.74rem;
+}
+
+.bracket-compact .preshow-matches { gap: 7px; }
+.bracket-compact .preshow-wing .match-slot {
+  min-height: 30px;
+  padding: 4px 9px 4px 7px;
+  font-size: 0.81rem;
+}
+
+.bracket-dense .preshow-matches { gap: 6px; }
+.bracket-dense .preshow-wing .match-slot {
+  min-height: 26px;
+  padding: 3px 8px 3px 7px;
   font-size: 0.76rem;
 }
 
-.bracket-compact .preshow-wing .match-slot {
-  min-height: 28px;
-  padding: 4px 9px;
-  font-size: 0.8rem;
+.bracket-dense .seed-badge {
+  min-width: 22px;
+  height: 17px;
+  font-size: 0.66rem;
 }
 
-.bracket-dense .preshow-wing .match-slot {
-  min-height: 22px;
+.bracket-ultra-dense .preshow-matches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 6px 16px;
+}
+.bracket-ultra-dense .preshow-wing .match-slot {
+  min-height: 23px;
+  padding: 2px 6px;
+  font-size: 0.71rem;
+}
+.bracket-ultra-dense .seed-badge {
+  min-width: 20px;
+  height: 15px;
+  font-size: 0.62rem;
+}
+
+.bye-bracket-card {
+  border-top: 2px solid var(--gold-bright);
+  background: linear-gradient(95deg, rgba(245, 158, 11, 0.14) 0%, rgba(10, 26, 54, 0.92) 70%);
+}
+
+.bye-pill {
+  display: inline-flex;
+  align-items: center;
   padding: 2px 7px;
-  font-size: 0.72rem;
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  background: var(--gold-bright);
+  color: #050d1b;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.bye-sub-row {
+  padding: 3px 10px 4px 12px;
+  border-top: 1px solid rgba(252, 211, 77, 0.18);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.64rem;
+  color: #fde68a;
+  letter-spacing: 0.03em;
 }
 
 .bye-section-label {
