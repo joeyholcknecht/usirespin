@@ -1,0 +1,14 @@
+{
+  "name": "usi-memorial-madness",
+  "version": "1.0.0",
+  "description": "USI Memorial Madness Bracket - Winter Stream Overlay & Live Re-Spin / Ranking Control System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/bracket.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}
