@@ -767,7 +767,10 @@
     resetRespinLogBtn.addEventListener('click', async () => {
       if (!confirm('Clear the Re-Spin & Placement Log? Teams, seeds, and money totals will not be changed.')) return;
       try {
-        await api('/api/reset-respin-log', 'POST');
+        const snapshot = await api('/api/reset-respin-log', 'POST');
+        if (snapshot && Array.isArray(snapshot.respinHistory)) {
+          renderState(snapshot);
+        }
         showToast('Re-Spin & Placement Log cleared.');
       } catch (err) {
         showToast(err.message, true);
