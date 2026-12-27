@@ -655,6 +655,13 @@ app.post('/api/reset-money', requirePin, (_req, res) => {
   res.json(snapshot);
 });
 
+app.post('/api/reset-respin-log', requirePin, (_req, res) => {
+  state.respinHistory = [];
+  saveState(state);
+  const snapshot = broadcastState();
+  res.json(snapshot);
+});
+
 app.post('/api/timer', requirePin, (req, res) => {
   const { action, seconds, deltaSeconds, label, visible } = req.body || {};
   if (!state.timer) {

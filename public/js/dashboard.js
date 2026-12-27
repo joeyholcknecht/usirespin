@@ -762,6 +762,19 @@
     }
   });
 
+  const resetRespinLogBtn = document.getElementById('btn-reset-respin-log');
+  if (resetRespinLogBtn) {
+    resetRespinLogBtn.addEventListener('click', async () => {
+      if (!confirm('Clear the Re-Spin & Placement Log? Teams, seeds, and money totals will not be changed.')) return;
+      try {
+        await api('/api/reset-respin-log', 'POST');
+        showToast('Re-Spin & Placement Log cleared.');
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  }
+
   document.getElementById('btn-pin-modal').addEventListener('click', () => {
     document.getElementById('pin-modal').classList.add('open');
   });
