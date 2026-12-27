@@ -70,13 +70,12 @@
 </head>
 <body class="winter-site">
   <canvas id="snow-canvas"></canvas>
-  <div class="holiday-lights" id="view-lights"></div>
 
   <div class="view-wrap">
     <header class="surface-panel crimson-top view-top">
       <div style="display:flex; align-items:center; gap:14px;">
         <div class="usi-crest">
-          <img src="/assets/usi-esports-logo.jpg" alt="USI Esports Logo" />
+          <img src="/assets/usi-esports-logo.png" alt="USI Esports Logo" />
         </div>
         <div>
           <h1 class="font-esports" id="v-title" style="margin:0; font-size:2.4rem; line-height:0.9;">USI Memorial Madness Bracket</h1>
@@ -122,9 +121,6 @@
   <script>
     (function () {
       window.WinterSnow.initSnow('snow-canvas', { count: 70, enabled: true, maxDrift: 18 });
-      const lights = document.getElementById('view-lights');
-      const colors = ['red', 'warm', 'pine', 'frost'];
-      lights.innerHTML = Array.from({ length: 34 }, (_, i) => `<span class="bulb ${colors[i % colors.length]}"></span>`).join('');
 
       function esc(str) {
         return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

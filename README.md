@@ -1,6 +1,6 @@
 # USI Memorial Madness Bracket — Winter Stream Overlay & Control Website
 
-A real-time, winter/Christmas-themed tournament control website and OBS stream overlay built for the **USI Memorial Madness Bracket** ranking and live **$5 Seed Re-Spin** preshow.
+A real-time, winter/snow-themed tournament control website and OBS stream overlay built for the **USI Memorial Madness Bracket** ranking and live **$5 Seed Re-Spin** preshow.
 
 ## Features
 - **Host & Co-Host Control Dashboard (`/`)**:
@@ -15,7 +15,7 @@ A real-time, winter/Christmas-themed tournament control website and OBS stream o
 - **OBS Stream Overlay (`/overlay`)**:
   - Transparent-ready 1080p broadcast layout (or `/overlay?bg=winter` for a full midnight-winter backdrop).
   - Real-time WebSocket updates whenever the dashboard changes.
-  - Live animated seed wheel reveal modal, falling snow with uneven drift accumulation, holiday lights, live seedings, Round 1 preshow matchups + Re-Spin Here centerpiece, and bottom activity ticker.
+  - Live animated seed wheel reveal modal, falling snow with uneven drift accumulation, live seedings, Round 1 preshow matchups + Re-Spin Here centerpiece, and bottom activity ticker.
 - **Public Spectator Page (`/view`)**:
   - Read-only winter website for players and viewers to watch live rankings, matchups, countdown, and pot totals.
 

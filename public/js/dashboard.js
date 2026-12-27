@@ -1,14 +1,6 @@
 (function () {
   const snow = window.WinterSnow.initSnow('snow-canvas', { count: 70, enabled: true, maxDrift: 20 });
 
-  const lightsEl = document.getElementById('holiday-lights');
-  if (lightsEl) {
-    const colors = ['red', 'warm', 'pine', 'frost'];
-    lightsEl.innerHTML = Array.from({ length: 34 }, (_, i) => {
-      return `<span class="bulb ${colors[i % colors.length]}"></span>`;
-    }).join('');
-  }
-
   let miniWheelAngle = 0;
   function drawMiniWheel(teamsCount = 8, angle = 0) {
     const c = document.getElementById('mini-wheel-canvas');
@@ -18,7 +10,7 @@
     const cy = c.height / 2;
     const r = 40;
     const slices = Math.max(4, Math.min(16, teamsCount || 8));
-    const colors = ['#c8102e', '#0b1d3a', '#164e34', '#16386b'];
+    const colors = ['#c8102e', '#0b1d3a', '#0c4a6e', '#16386b'];
     ctx.clearRect(0, 0, c.width, c.height);
 
     for (let i = 0; i < slices; i++) {
@@ -517,7 +509,6 @@
     document.getElementById('set-preshow-mode').checked = s.preshowMode !== false;
     document.getElementById('set-include-respins').checked = Boolean(s.includeRespinsInTotalPot);
     document.getElementById('set-overlay-snow').checked = Boolean(s.overlayShowSnow);
-    document.getElementById('set-overlay-lights').checked = Boolean(s.overlayShowLights);
     document.getElementById('set-overlay-ticker').checked = Boolean(s.overlayShowTicker);
     document.getElementById('set-overlay-team-respins').checked = Boolean(s.overlayShowTeamRespins);
     document.getElementById('settings-modal').classList.add('open');
@@ -741,7 +732,6 @@
       preshowMode: document.getElementById('set-preshow-mode').checked,
       includeRespinsInTotalPot: document.getElementById('set-include-respins').checked,
       overlayShowSnow: document.getElementById('set-overlay-snow').checked,
-      overlayShowLights: document.getElementById('set-overlay-lights').checked,
       overlayShowTicker: document.getElementById('set-overlay-ticker').checked,
       overlayShowTeamRespins: document.getElementById('set-overlay-team-respins').checked
     };

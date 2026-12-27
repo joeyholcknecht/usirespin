@@ -7,14 +7,6 @@
   // Strictly cap snowbank height on the overlay so it never blocks the ticker or bracket
   const snow = window.WinterSnow.initSnow('snow-canvas', { count: 55, enabled: true, maxDrift: 11 });
 
-  const lightsEl = document.getElementById('ov-lights');
-  if (lightsEl) {
-    const colors = ['red', 'warm', 'pine', 'frost'];
-    lightsEl.innerHTML = Array.from({ length: 30 }, (_, i) => {
-      return `<span class="bulb ${colors[i % colors.length]}"></span>`;
-    }).join('');
-  }
-
   let latestState = null;
   let highlightTeamIds = new Set();
   let animationQueue = [];
@@ -148,7 +140,6 @@
     const totals = state.totals;
 
     snow.setEnabled(Boolean(s.overlayShowSnow));
-    if (lightsEl) lightsEl.style.display = s.overlayShowLights ? 'flex' : 'none';
 
     document.getElementById('ov-title').textContent = s.tournamentName;
     document.getElementById('ov-subtitle').textContent = s.subtitle || '';
@@ -201,7 +192,7 @@
     const innerR = 34;
     const n = slices.length;
     const sliceAngle = (Math.PI * 2) / n;
-    const palette = ['#c8102e', '#0b1d3a', '#164e34', '#16386b'];
+    const palette = ['#c8102e', '#0b1d3a', '#0c4a6e', '#16386b'];
 
     ctx.clearRect(0, 0, w, h);
 

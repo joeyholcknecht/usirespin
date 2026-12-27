@@ -126,13 +126,12 @@
 </head>
 <body class="winter-site">
   <canvas id="snow-canvas"></canvas>
-  <div class="holiday-lights" id="login-lights" style="position:fixed; top:0; left:0; right:0; z-index:20;"></div>
 
   <main class="login-shell">
     <section class="login-card">
       <div class="login-brand">
         <div class="usi-crest">
-          <img src="/assets/usi-esports-logo.jpg" alt="USI Esports Logo" />
+          <img src="/assets/usi-esports-logo.png" alt="USI Esports Logo" />
         </div>
         <div>
           <span class="login-kicker">Host Dashboard Access</span>
@@ -177,14 +176,6 @@
     (function () {
       if (window.WinterSnow) {
         window.WinterSnow.initSnow('snow-canvas', { count: 65, enabled: true, maxDrift: 18 });
-      }
-
-      const lightsEl = document.getElementById('login-lights');
-      if (lightsEl) {
-        const colors = ['red', 'warm', 'pine', 'frost'];
-        lightsEl.innerHTML = Array.from({ length: 34 }, (_, i) => {
-          return '<span class="bulb ' + colors[i % colors.length] + '"></span>';
-        }).join('');
       }
 
       const form = document.getElementById('login-form');

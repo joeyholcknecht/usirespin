@@ -90,6 +90,7 @@ const PUBLIC_GET_PATHS = new Set([
   '/js/ws-client.js',
   '/js/bracket-render.js',
   '/js/overlay.js',
+  '/assets/usi-esports-logo.png',
   '/assets/usi-esports-logo.jpg'
 ]);
 
